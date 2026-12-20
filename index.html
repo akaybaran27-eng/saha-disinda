@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saha Dışında - Bağımlılık Kırıcı & Farkındalık</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+        header { text-align: center; padding: 12px 0; }
+        header h1 { font-size: 1.5rem; color: var(--accent); margin-bottom: 4px; }
+        header p { font-size: 0.9rem; color: var(--muted); }
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+        .stat-box { background: rgba(15, 23, 42, 0.6); padding: 14px; border-radius: 12px; }
+        .stat-val { font-size: 1.8rem; font-weight: bold; color: var(--accent); }
+        .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+        .btn {
+            width: 100%; padding: 14px; border: none; border-radius: 12px;
+            font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-danger { background: var(--danger); color: #fff; margin-top: 8px; }
+        .btn-outline { background: transparent; border: 1px solid var(--muted); color: var(--text); margin-top: 8px; }
+        input, select {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+            background: #0f172a; color: var(--text); margin: 8px 0 12px; font-size: 0.95rem;
+        }
+        label { font-size: 0.85rem; color: var(--muted); }
+        .modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            justify-content: center; align-items: center; padding: 20px; z-index: 100;
+        }
+        .modal-content {
+            background: var(--card); padding: 28px; border-radius: 20px;
+            text-align: center; max-width: 400px; width: 100%;
+        }
+        .breath-circle {
+            width: 120px; height: 120px; border-radius: 50%;
+            background: rgba(16, 185, 129, 0.2); border: 4px solid var(--accent);
+            margin: 24px auto; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.1rem; transition: transform 4s ease-in-out;
+        }
+        .log-item {
+            background: rgba(15, 23, 42, 0.6); padding: 10px 14px; border-radius: 10px;
+            margin-top: 8px; font-size: 0.85rem; display: flex; justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚽ Saha Dışında</h1>
+            <p>Hayat bir maç. Kontrolü bağımlılıklara bırakma.</p>
+        </header>
+
+        <div class="card">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="cleanDays">0</div>
+                    <div class="stat-label">Temiz Gün</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="savedMoney">0 ₺</div>
+                    <div class="stat-label">Kazandığın Para</div>
+                </div>
+            </div>
+            <button class="btn btn-primary" style="margin-top: 14px;" onclick="incrementDay()">+1 Temiz Gün Ekle</button>
+            <button class="btn btn-danger" onclick="openCrisisModal()">🚨 Kriz Anı (Canım Çok İstiyor)</button>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 10px; font-size: 1.05rem;">Ayarlar</h3>
+            <label>Günlük Tahmini Harcama (₺)</label>
+            <input type="number" id="dailyCost" value="100" onchange="saveData()">
+            <label>Hangi Alışkanlıkla Mücadele Ediyorsun?</label>
+            <input type="text" id="habitName" placeholder="Örn: Reels kaydırma, bahis, sigara..." onchange="saveData()">
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 10px; font-size: 1.05rem;">Tetikleyici Notu Ekle</h3>
+            <input type="text" id="triggerInput" placeholder="Ne oldu da canın istedi? (Örn: Can sıkıntısı, stres)">
+            <button class="btn btn-outline" onclick="addTrigger()">Notu Kaydet</button>
+            <div id="triggerList"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="crisisModal">
+        <div class="modal-content">
+            <h2 style="color: var(--danger); margin-bottom: 8px;">Dur ve Nefes Al!</h2>
+            <p style="font-size: 0.9rem; color: var(--muted);">Bu sadece 2 dakikalık bir dalga. Geçmesini bekle.</p>
+            <div class="breath-circle" id="breathCircle">Hazır</div>
+            <p id="breathText" style="margin-bottom: 16px; font-size: 0.95rem;">4-7-8 Nefes Egzersizini Başlat</p>
+            <button class="btn btn-primary" onclick="startBreathing()">Başlat</button>
+            <button class="btn btn-outline" onclick="closeCrisisModal()">Kapat, İyiyim</button>
+        </div>
+    </div>
+
+    <script>
+        let data = JSON.parse(localStorage.getItem('sahaDisindaData')) || {
+            days: 0,
+            dailyCost: 100,
+            habit: '',
+            triggers: []
+        };
+
+        function updateUI() {
+            document.getElementById('cleanDays').textContent = data.days;
+            document.getElementById('savedMoney').textContent = (data.days * data.dailyCost) + ' ₺';
+            document.getElementById('dailyCost').value = data.dailyCost;
+            document.getElementById('habitName').value = data.habit;
+            const list = document.getElementById('triggerList');
+            list.innerHTML = '';
+            data.triggers.slice().reverse().forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'log-item';
+                div.innerHTML = `<span>${t.text}</span><span style="color:#94a3b8">${t.date}</span>`;
+                list.appendChild(div);
+            });
+        }
+
+        function saveData() {
+            data.dailyCost = Number(document.getElementById('dailyCost').value) || 0;
+            data.habit = document.getElementById('habitName').value;
+            localStorage.setItem('sahaDisindaData', JSON.stringify(data));
+            updateUI();
+        }
+
+        function incrementDay() {
+            data.days += 1;
+            saveData();
+        }
+
+        function addTrigger() {
+            const input = document.getElementById('triggerInput');
+            if (!input.value.trim()) return;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+            data.triggers.push({ text: input.value.trim(), date: dateStr });
+            input.value = '';
+            saveData();
+        }
+
+        let breathInterval;
+        function openCrisisModal() {
+            document.getElementById('crisisModal').style.display = 'flex';
+        }
+        function closeCrisisModal() {
+            document.getElementById('crisisModal').style.display = 'none';
+            clearInterval(breathInterval);
+        }
+        function startBreathing() {
+            const circle = document.getElementById('breathCircle');
+            const text = document.getElementById('breathText');
+            let step = 0;
+            const phases = [
+                { label: 'Nefes Al', msg: 'Burnundan 4 saniye nefes al...', scale: 1.3 },
+                { label: 'Tut', msg: '7 saniye nefesini tut...', scale: 1.3 },
+                { label: 'Ver', msg: 'Ağzından 8 saniyede yavaşça ver...', scale: 1.0 }
+            ];
+            function runPhase() {
+                const p = phases[step % 3];
+                circle.textContent = p.label;
+                text.textContent = p.msg;
+                circle.style.transform = `scale(${p.scale})`;
+                step++;
+            }
+            clearInterval(breathInterval);
+            runPhase();
+            breathInterval = setInterval(runPhase, 4000);
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
